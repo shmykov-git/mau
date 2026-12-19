@@ -1561,11 +1561,10 @@
     const spokeLen = R * Math.min(1, p / 0.3);
     const step = TAU / spokes;
 
-    // палитра нитей: тёмный контур, светлая сердцевина, блик и тень
+    // палитра нитей: тёмный контур, светлая сердцевина и блик (объём без тени)
     const core = theme === 'light' ? '86, 64, 46' : '238, 228, 212';
     const edge = theme === 'light' ? '46, 31, 18' : '88, 82, 74';
     const highlight = theme === 'light' ? '255, 248, 235' : '255, 252, 245';
-    const shadowTint = theme === 'light' ? '70, 45, 25' : '0, 0, 0';
 
     const threadW = Math.max(1.3, R * 0.011);
 
@@ -1613,18 +1612,7 @@
     ctx.translate(web.cx, web.cy);
     ctx.lineCap = 'round';
 
-    // тень паутины: мягкое пятно и более плотное ядро, смещены от света
-    const shOff = Math.max(3, R * 0.04);
-    ctx.save();
-    ctx.translate(-lx * shOff, -ly * shOff);
-    ctx.strokeStyle = 'rgba(' + shadowTint + ',' + 0.16 * fade + ')';
-    ctx.lineWidth = threadW * 2.6;
-    drawAll();
-    ctx.strokeStyle = 'rgba(' + shadowTint + ',' + 0.26 * fade + ')';
-    ctx.lineWidth = threadW * 1.25;
-    drawAll();
-    ctx.restore();
-
+    // тень паутины не рисуем — ради FPS; объём остаётся за счёт контура, нити и блика
     // объём нити: тёмный контур
     ctx.strokeStyle = 'rgba(' + edge + ',' + 0.55 * fade + ')';
     ctx.lineWidth = threadW + 1.2;
