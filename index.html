@@ -555,6 +555,7 @@
       turn: rnd(-0.35, 0.35) * (kind === 'spider' ? 1.6 : 1),
       seed: rnd(0, 1000),
       legPhase: rnd(0, TAU),
+      legT: 0,
       size: SIZE_STEPS[sizePoints - 1] * (small ? 0.92 : 1) * bugScale,
       sizePoints,
       palette: kind === 'ladybug' ? LADY_PAL : kind === 'spider' ? SPIDER_PAL : pick(PALETTES),
@@ -582,6 +583,9 @@
   function updateBug(b, dt) {
     b.scale += (1 - b.scale) * Math.min(1, dt * 9);
     b.panic = Math.max(0, b.panic - dt * 1.6);
+
+    // лапки двигаются только пока жук не замер в паутине (перекраска и пауза)
+    if (b.trap !== 2 && b.trap !== 3) b.legT = (b.legT || 0) + dt;
 
     // не-паук в активной паутине: плавная остановка → перекраска → пауза → исчезновение
     if (b.kind !== 'spider') {
@@ -699,7 +703,7 @@
 
   function drawBeetle(b, s, lightX, lightY) {
     const pal = b.palette;
-    const t = simT;
+    const t = b.legT || 0;
     const swingAmt = 0.45 + b.panic * 0.4;
 
     // лапки
@@ -786,7 +790,7 @@
     for (let side = -1; side <= 1; side += 2) {
       for (let i = 0; i < 3; i++) {
         const bx = (i - 1) * s * 0.45;
-        const swing = Math.sin(simT * 14 + b.legPhase + i * 2 + (side > 0 ? Math.PI : 0)) * swingAmt;
+        const swing = Math.sin((b.legT || 0) * 14 + b.legPhase + i * 2 + (side > 0 ? Math.PI : 0)) * swingAmt;
         const tipX = bx + swing * s * 0.7 + (i - 1) * s * 0.2;
         const tipY = side * s * 0.98;
         ctx.beginPath();
@@ -907,7 +911,7 @@
       for (let side = -1; side <= 1; side += 2) {
         for (let i = 0; i < 3; i++) {
           const bx = (i - 1) * s * 0.45;
-          const swing = Math.sin(simT * 14 + b.legPhase + i * 2 + (side > 0 ? Math.PI : 0)) * legSwing;
+          const swing = Math.sin((b.legT || 0) * 14 + b.legPhase + i * 2 + (side > 0 ? Math.PI : 0)) * legSwing;
           const tipX = bx + swing * s * 0.7 + (i - 1) * s * 0.2;
           const tipY = side * s * (0.58 + 0.40 * fold);
           ctx.beginPath();
