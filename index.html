@@ -315,6 +315,7 @@
   const WEB_TINT_TIME = 5; // перекраска в цвет паутины
   const WEB_HOLD_TIME = 5; // сколько жук остаётся цветом паутины перед исчезновением
   const WEB_RECOVER_TIME = 5; // плавное возвращение скорости, если жук вне паутины
+  const WEB_CATCH_THRESHOLD = 1 / 3; // паутина ловит других жуков, только когда готова минимум на треть
   const WEB_FADE_TIME = 1.5; // секунд на исчезновение
   let flyingLadybug = null; // ровно одна летающая божья коровка
   const FLY_PREP_TIME = 3; // секунд на раскрытие крыльев и складывание лапок перед полётом
@@ -585,7 +586,7 @@
     // не-паук в активной паутине: плавная остановка → перекраска → пауза → исчезновение
     if (b.kind !== 'spider') {
       if (b.trap === 0) {
-        if (web.spider && !web.fading && web.fade > 0 &&
+        if (web.spider && !web.fading && web.fade > 0 && web.progress >= WEB_CATCH_THRESHOLD &&
             Math.hypot(b.x - web.cx, b.y - web.cy) <= web.size * 0.9) {
           b.trap = 1;
           b.trapT = 0;
@@ -634,7 +635,7 @@
     }
 
     // другой паук, случайно попавший в активную паутину, прилипает к ней
-    if (b.kind === 'spider' && web.spider && !web.fading && web.fade > 0) {
+    if (b.kind === 'spider' && web.spider && !web.fading && web.fade > 0 && web.progress >= WEB_CATCH_THRESHOLD) {
       if (Math.hypot(b.x - web.cx, b.y - web.cy) <= web.size * 0.9) {
         b.webCling = true;
       }
@@ -686,7 +687,8 @@
 
     // если через 5 с жук всё ещё в активной паутине — перекрашиваем, иначе плавно возвращаем скорость
     if (b.kind !== 'spider' && b.trap === 1 && b.trapT >= WEB_STOP_TIME) {
-      const activeWeb = web.spider && !web.fading && web.fade > 0;
+      const activeWeb = web.spider && !web.fading && web.fade > 0 &&
+        web.progress >= WEB_CATCH_THRESHOLD;
       const inside = activeWeb &&
         Math.hypot(b.x - web.cx, b.y - web.cy) <= web.size * 0.9;
       b.trapT = 0;
