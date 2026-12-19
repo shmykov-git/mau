@@ -399,13 +399,36 @@
       paw.py = paw.y;
     }
 
+    const hadWeb = web.size > 0 && (web.spider || web.fade > 0);
+    const oldWebCx = web.cx;
+    const oldWebCy = web.cy;
+    const oldWebSize = web.size;
+
     if (web.spider || web.fade > 0) {
       placeWeb(web.corner);
-      if (web.spider) {
-        web.spider.homeX = web.cx;
-        web.spider.homeY = web.cy;
-        confineWebSpider(web.spider);
+    }
+
+    // все жуки (и шлейф летающей коровки) сохраняют позицию относительно паутины:
+    // смещение масштабируется вместе с её размером вокруг нового центра
+    if (hadWeb && oldWebSize > 0) {
+      const k = web.size / oldWebSize;
+      for (const b of bugs) {
+        if (!b.alive) continue;
+        b.x = web.cx + (b.x - oldWebCx) * k;
+        b.y = web.cy + (b.y - oldWebCy) * k;
+        if (b.trail && b.trail.length) {
+          for (const pt of b.trail) {
+            pt.x = web.cx + (pt.x - oldWebCx) * k;
+            pt.y = web.cy + (pt.y - oldWebCy) * k;
+          }
+        }
       }
+    }
+
+    if (web.spider) {
+      web.spider.homeX = web.cx;
+      web.spider.homeY = web.cy;
+      confineWebSpider(web.spider);
     }
 
     for (const b of bugs) {
@@ -415,7 +438,14 @@
 
     const want = bugCount();
     while (bugs.length < want) bugs.push(spawnBug());
-    if (bugs.length > want) bugs.length = want;
+    if (bugs.length > want) {
+      // не выкидываем плетущего паука и летающую коровку при уменьшении окна
+      for (let i = bugs.length - 1; i >= 0 && bugs.length > want; i--) {
+        const b = bugs[i];
+        if (b === web.spider || b === flyingLadybug) continue;
+        bugs.splice(i, 1);
+      }
+    }
   }
 
   function bugCount() {
