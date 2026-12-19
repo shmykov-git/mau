@@ -284,6 +284,7 @@
   let theme = 'light';
   let bugScale = 1;
   const BUG_SCALES = { s: 0.7, m: 1, l: 1.4, xl: 1.9 };
+  const SIZE_STEPS = [8, 10.5, 13]; // три размера жуков; один размер = один пункт
   let audioCtx = null;
 
   const pointer = { x: -999, y: -999, active: false, down: false };
@@ -537,7 +538,7 @@
     const small = Math.min(W, H) < 480;
     const kind = forcedKind || pick(KINDS);
     const kindSpeed = kind === 'spider' ? 1.35 : kind === 'ladybug' ? 0.85 : 1;
-    const kindSize = kind === 'spider' ? 0.9 : kind === 'ladybug' ? 1.02 : 1;
+    const sizePoints = 1 + Math.floor(Math.random() * 3);
     const angle = rnd(0, TAU);
 
     return {
@@ -553,7 +554,8 @@
       turn: rnd(-0.35, 0.35) * (kind === 'spider' ? 1.6 : 1),
       seed: rnd(0, 1000),
       legPhase: rnd(0, TAU),
-      size: rnd(8, 13) * (small ? 0.92 : 1) * bugScale * kindSize,
+      size: SIZE_STEPS[sizePoints - 1] * (small ? 0.92 : 1) * bugScale,
+      sizePoints,
       palette: kind === 'ladybug' ? LADY_PAL : kind === 'spider' ? SPIDER_PAL : pick(PALETTES),
       flying: false,
       prep: 0,
@@ -1287,6 +1289,24 @@
 
   /* ---------- ловля ---------- */
 
+  // паук растёт на 1 пункт размера, но не больше третьего (максимального)
+  function growSpider(b) {
+    if (!b || b.sizePoints >= 3) return false;
+    const oldPoints = b.sizePoints;
+    b.sizePoints = oldPoints + 1;
+    b.size *= SIZE_STEPS[b.sizePoints - 1] / SIZE_STEPS[oldPoints - 1];
+    return true;
+  }
+
+  function growRandomWebSpider() {
+    const candidates = bugs.filter((x) =>
+      x.alive && x.kind === 'spider' &&
+      (x === web.spider || x.webCling) &&
+      x.sizePoints < 3);
+    if (!candidates.length) return;
+    growSpider(pick(candidates));
+  }
+
   function vanishTrapBug(b) {
     b.alive = false;
     b.respawnAt = simT + rnd(0.55, 1.05);
@@ -1295,6 +1315,7 @@
       b.prep = 0;
       flyingLadybug = null;
     }
+    growRandomWebSpider();
   }
 
   function catchBug(b) {
