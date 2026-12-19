@@ -1,0 +1,1657 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<title>🐞</title>
+<style>
+  :root {
+    --bg-1: #35302b;
+    --bg-2: #201d1b;
+    --bg-3: #100f0e;
+    --vignette: rgba(0, 0, 0, .55);
+    --pill-bg: rgba(255, 255, 255, .06);
+    --pill-border: rgba(255, 255, 255, .09);
+    --pill-ink: #f6e7d2;
+    --hint-bg: rgba(0, 0, 0, .35);
+    --hint-border: rgba(255, 255, 255, .08);
+    --hint-ink: #e9d7c1;
+    --active-bg: rgba(255, 255, 255, .18);
+  }
+  html[data-theme="light"] {
+    --bg-1: #fdfaf4;
+    --bg-2: #f3ece0;
+    --bg-3: #e3d6c5;
+    --vignette: rgba(120, 90, 60, .20);
+    --pill-bg: rgba(255, 255, 255, .78);
+    --pill-border: rgba(90, 60, 30, .14);
+    --pill-ink: #4a3a2c;
+    --hint-bg: rgba(255, 255, 255, .82);
+    --hint-border: rgba(90, 60, 30, .14);
+    --hint-ink: #5d4a39;
+    --active-bg: rgba(90, 60, 30, .16);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    overflow: hidden;
+    background: radial-gradient(130% 100% at 50% 30%, var(--bg-1) 0%, var(--bg-2) 45%, var(--bg-3) 100%);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--pill-ink);
+    cursor: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: none;
+    overscroll-behavior: none;
+  }
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(90% 70% at 50% 45%, transparent 40%, var(--vignette) 100%);
+    z-index: 1;
+  }
+  canvas { position: fixed; inset: 0; display: block; }
+
+  .hud {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    padding: max(14px, env(safe-area-inset-top)) 16px 0 16px;
+    pointer-events: none;
+    z-index: 5;
+  }
+  .score {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 15px;
+    border-radius: 999px;
+    background: var(--pill-bg);
+    border: 1px solid var(--pill-border);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    font-size: 15px;
+    letter-spacing: .3px;
+    color: var(--pill-ink);
+    transition: transform .12s ease;
+  }
+  .score .num {
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    min-width: 1.2em;
+    text-align: right;
+  }
+  .score.bump { transform: scale(1.12); }
+  .btns {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .ui-btn {
+    pointer-events: auto;
+    width: 42px;
+    height: 42px;
+    border-radius: 999px;
+    display: grid;
+    place-items: center;
+    background: var(--pill-bg);
+    border: 1px solid var(--pill-border);
+    color: var(--pill-ink);
+    font-size: 17px;
+    line-height: 1;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    transition: transform .1s ease;
+  }
+  .ui-btn:active { transform: scale(.94); }
+
+  .fps {
+    position: fixed;
+    left: 16px;
+    top: max(14px, env(safe-area-inset-top));
+    padding: 5px 9px;
+    border-radius: 999px;
+    background: var(--pill-bg);
+    border: 1px solid var(--pill-border);
+    color: var(--pill-ink);
+    font-size: 12px;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+    opacity: .85;
+    z-index: 5;
+  }
+
+  .site-link {
+    position: fixed;
+    right: 16px;
+    top: calc(max(14px, env(safe-area-inset-top)) + 50px);
+    padding: 4px 8px;
+    border-radius: 999px;
+    color: var(--pill-ink);
+    display: grid;
+    place-items: center;
+    font-size: 11px;
+    line-height: 1;
+    text-decoration: none;
+    opacity: .3;
+    pointer-events: auto;
+    cursor: pointer;
+    z-index: 5;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-user-drag: none;
+    touch-action: manipulation;
+    transition: opacity .2s ease;
+  }
+  .site-link:hover,
+  .site-link:focus-visible {
+    opacity: .8;
+  }
+
+  .sizes {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 999px;
+    background: var(--pill-bg);
+    border: 1px solid var(--pill-border);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    pointer-events: auto;
+  }
+  .size-btn {
+    width: 32px;
+    height: 36px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    color: var(--pill-ink);
+    transition: background .15s ease, transform .1s ease;
+  }
+  .size-btn:active { transform: scale(.92); }
+  .size-btn.on { background: var(--active-bg); }
+  .dot {
+    display: block;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: .75;
+  }
+  .size-btn.on .dot { opacity: 1; }
+  .dot-s { width: 4px; height: 4px; }
+  .dot-m { width: 7px; height: 7px; }
+  .dot-l { width: 11px; height: 11px; }
+  .dot-xl { width: 15px; height: 15px; }
+
+  @media (max-width: 430px) {
+    .hud { padding-left: 10px; padding-right: 10px; gap: 6px; }
+    .btns { gap: 6px; }
+    .score { padding: 7px 11px; font-size: 14px; }
+    .ui-btn { width: 38px; height: 38px; font-size: 15px; }
+    .size-btn { width: 27px; height: 32px; }
+    #hint { right: 10px; top: calc(max(14px, env(safe-area-inset-top)) + 72px); height: clamp(44px, 7vh, 60px); }
+    .fps { left: 10px; top: max(14px, env(safe-area-inset-top)); font-size: 11px; }
+    .site-link { right: 10px; top: calc(max(14px, env(safe-area-inset-top)) + 47px); font-size: 10px; }
+  }
+
+  #hint {
+    position: fixed;
+    right: 16px;
+    top: calc(max(14px, env(safe-area-inset-top)) + 78px);
+    height: clamp(48px, 8vh, 80px);
+    width: auto;
+    max-width: calc(100vw - 32px);
+    display: block;
+    pointer-events: none;
+    z-index: 5;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-user-drag: none;
+    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .22));
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-6px) scale(.98);
+    transform-origin: top right;
+    transition: opacity .25s ease, transform .25s ease, visibility .25s ease;
+  }
+  #hint.show {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0) scale(1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #hint { transition: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<div class="hud">
+  <div class="btns">
+    <div class="sizes" role="group" aria-label="Размер жуков">
+      <button class="size-btn" data-size="s" type="button" aria-label="Мелкие жуки" aria-pressed="false"><span class="dot dot-s"></span></button>
+      <button class="size-btn on" data-size="m" type="button" aria-label="Обычные жуки" aria-pressed="true"><span class="dot dot-m"></span></button>
+      <button class="size-btn" data-size="l" type="button" aria-label="Крупные жуки" aria-pressed="false"><span class="dot dot-l"></span></button>
+      <button class="size-btn" data-size="xl" type="button" aria-label="Очень крупные жуки" aria-pressed="false"><span class="dot dot-xl"></span></button>
+    </div>
+    <button class="ui-btn" id="theme" type="button" aria-label="Сменить фон">🌙</button>
+    <button class="ui-btn" id="sound" type="button" aria-label="Звук">🔊</button>
+  </div>
+</div>
+
+<div id="fps" class="fps">— fps</div>
+
+<a class="site-link" href="https://programbus.ru/" aria-label="Основной сайт programbus.ru">programbus.ru</a>
+
+<img id="hint" src="bus.svg" alt="Проведи лапой по экрану — поймай жуков" draggable="false" />
+
+<script>
+(() => {
+  'use strict';
+
+  const canvas = document.getElementById('scene');
+  const ctx = canvas.getContext('2d');
+  const hintEl = document.getElementById('hint');
+  const soundBtn = document.getElementById('sound');
+  const themeBtn = document.getElementById('theme');
+  const sizeBtns = Array.from(document.querySelectorAll('.size-btn'));
+  const fpsEl = document.getElementById('fps');
+  const siteLink = document.querySelector('.site-link');
+
+  const TAU = Math.PI * 2;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const pick = (arr) => arr[(Math.random() * arr.length) | 0];
+
+  let W = 0;
+  let H = 0;
+  let DPR = 1;
+  let simT = 0;
+  let soundOn = true;
+  let theme = 'light';
+  let bugScale = 1;
+  const BUG_SCALES = { s: 0.7, m: 1, l: 1.4, xl: 1.9 };
+  let audioCtx = null;
+
+  const pointer = { x: -999, y: -999, active: false, down: false };
+  const paw = { x: 0, y: 0, press: 0, px: 0, py: 0, ppress: 0 };
+  const LIGHT_PERIOD = 1800; // полный оборот источника света — 30 минут
+  const light = { x: 0, y: 0 };
+
+  // начальный угол света зависит от локального времени:
+  // 12:00 — сверху, 18:00 — слева, 00:00 — снизу, 06:00 — справа
+  const localNow = new Date();
+  const localHours = localNow.getHours() + localNow.getMinutes() / 60 + localNow.getSeconds() / 3600 + localNow.getMilliseconds() / 3600000;
+  const LIGHT_START_ANGLE = Math.PI / 2 - (localHours / 24) * TAU;
+
+  // паутина: её плетёт ровно один паук, пока он жив
+  const web = {
+    spider: null,
+    fading: false,
+    progress: 0,
+    fade: 0,
+    cx: 0,
+    cy: 0,
+    rot: 0,
+    size: 0,
+    corner: 0
+  };
+  const WEB_BUILD_TIMES = [180, 90, 60]; // секунд на полную паутину: 1, 2, 3+ паука в ней
+  const WEB_FADE_TIME = 1.5; // секунд на исчезновение
+  let flyingLadybug = null; // ровно одна летающая божья коровка
+  const FLY_PREP_TIME = 3; // секунд на раскрытие крыльев и складывание лапок перед полётом
+
+  const PALETTES = [
+    { body: '#c8452f', light: '#ef8468', dark: '#5d1a10' },
+    { body: '#3f8a63', light: '#7fc7a2', dark: '#16392a' },
+    { body: '#3b7cae', light: '#83bcdf', dark: '#123a56' },
+    { body: '#8f5cae', light: '#c39ad8', dark: '#3f2354' },
+    { body: '#b07a30', light: '#e0b271', dark: '#543411' }
+  ];
+
+  const LADY_PAL = { body: '#d23a2c', light: '#ff7a63', dark: '#7a140d' };
+  const SPIDER_PAL = { body: '#6d5744', light: '#a18466', dark: '#2f241a' };
+  const KINDS = ['beetle', 'ladybug', 'spider'];
+
+  const PAW_SKIN = {
+    dark: {
+      fur: '#f6e0c4',
+      edge: 'rgba(120, 85, 55, 0.55)',
+      pad: '#f0a49b',
+      shadow: 'rgba(0, 0, 0, 0.32)'
+    },
+    light: {
+      fur: '#c79570',
+      edge: 'rgba(86, 58, 36, 0.6)',
+      pad: '#e1958c',
+      shadow: 'rgba(80, 55, 35, 0.22)'
+    }
+  };
+
+  function savePref(key, value) {
+    try {
+      localStorage.setItem(key, value);
+    } catch (e) {
+      /* приватный режим — просто не запоминаем */
+    }
+  }
+
+  function applyTheme(name, persist) {
+    theme = name === 'light' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = theme;
+    themeBtn.textContent = theme === 'dark' ? '☀️' : '🌙';
+    themeBtn.setAttribute('aria-label', theme === 'dark' ? 'Включить светлый фон' : 'Включить тёмный фон');
+    if (persist) savePref('catTheme', theme);
+  }
+
+  function setBugSize(key, persist) {
+    if (!(key in BUG_SCALES)) key = 'm';
+    const ratio = BUG_SCALES[key] / bugScale;
+    bugScale = BUG_SCALES[key];
+    for (const b of bugs) b.size *= ratio;
+    for (const btn of sizeBtns) {
+      const on = btn.dataset.size === key;
+      btn.classList.toggle('on', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    if (persist) savePref('catBugSize', key);
+  }
+
+  let bugs = [];
+  const particles = [];
+  const rings = [];
+
+  /* ---------- размеры ---------- */
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+    if (!paw.x && !paw.y) {
+      paw.x = W / 2;
+      paw.y = H / 2;
+      paw.px = paw.x;
+      paw.py = paw.y;
+    }
+
+    if (web.spider || web.fade > 0) {
+      placeWeb(web.corner);
+      if (web.spider) {
+        web.spider.homeX = web.cx;
+        web.spider.homeY = web.cy;
+        confineWebSpider(web.spider);
+      }
+    }
+
+    for (const b of bugs) {
+      b.x = clamp(b.x, 30, Math.max(31, W - 30));
+      b.y = clamp(b.y, 30, Math.max(31, H - 30));
+    }
+
+    const want = bugCount();
+    while (bugs.length < want) bugs.push(spawnBug());
+    if (bugs.length > want) bugs.length = want;
+  }
+
+  function bugCount() {
+    return clamp(Math.round((W * H) / 150000), 4, 9);
+  }
+
+  // размер жуков по умолчанию зависит от размеров экрана
+  function defaultBugSize() {
+    const minSide = Math.min(W, H);
+    if (minSide >= 1000) return 'xl';
+    if (minSide >= 560) return 'l';
+    return 'm';
+  }
+
+  // источник света медленно обходит экран по кругу вокруг центра
+  function updateLight() {
+    const a = LIGHT_START_ANGLE + (simT / LIGHT_PERIOD) * TAU;
+    const r = Math.hypot(W, H) * 0.45;
+    light.x = W / 2 + Math.cos(a) * r;
+    light.y = H / 2 + Math.sin(a) * r;
+  }
+
+  // паутина живёт в одном из углов экрана
+  function placeWeb(corner) {
+    web.corner = corner;
+    web.size = clamp(Math.min(W, H) * 0.2, 84, 190);
+    const inset = web.size + 14;
+    const col = corner % 2;
+    const row = Math.floor(corner / 2);
+    web.cx = col === 0 ? inset : W - inset;
+    web.cy = row === 0 ? inset : H - inset;
+  }
+
+  // сколько пауков сейчас сидит в активной паутине (плетун + прилипшие)
+  function webSpidersInWeb() {
+    let n = 0;
+    for (const x of bugs) {
+      if (x.alive && x.kind === 'spider' && (x === web.spider || x.webCling)) n++;
+    }
+    return n;
+  }
+
+  // паук-плетун никогда не покидает круг своей паутины
+  function confineWebSpider(sp) {
+    if (!sp || !sp.alive) return;
+    const maxR = web.size * 0.9;
+    const dx = sp.x - web.cx;
+    const dy = sp.y - web.cy;
+    const d = Math.hypot(dx, dy);
+    if (d > maxR) {
+      const k = maxR / (d || 1);
+      sp.x = web.cx + dx * k;
+      sp.y = web.cy + dy * k;
+    }
+  }
+
+  function assignWebSpider() {
+    if (web.fading || web.spider) return;
+    const spiders = bugs.filter((x) => x.alive && x.kind === 'spider');
+    if (!spiders.length) return;
+    for (const x of bugs) x.webCling = false;
+    const sp = pick(spiders);
+    web.spider = sp;
+    web.fading = false;
+    web.fade = 1;
+    web.progress = 0;
+    web.rot = rnd(0, TAU);
+    placeWeb((sp.y < H / 2 ? 0 : 2) + (sp.x < W / 2 ? 0 : 1));
+    sp.homeX = web.cx;
+    sp.homeY = web.cy;
+    const wasFar = Math.hypot(sp.x - web.cx, sp.y - web.cy) > web.size * 0.9;
+    confineWebSpider(sp);
+    if (wasFar) sp.scale = 0;
+    sp.px = sp.x;
+    sp.py = sp.y;
+    sp.pangle = sp.angle;
+    sp.pscale = sp.scale;
+  }
+
+  // ровно одна божья коровка готовится и летает; скорость — в 6 раз быстрее паука
+  function spiderSpeedNow() {
+    const spider = bugs.find((x) => x.alive && x.kind === 'spider');
+    return spider
+      ? spider.speed
+      : rnd(26, 44) * (Math.min(W, H) < 480 ? 0.85 : 1) * 1.35;
+  }
+
+  function assignFlyer() {
+    if (flyingLadybug) return;
+    const ladybugs = bugs.filter((x) => x.alive && x.kind === 'ladybug');
+    if (!ladybugs.length) return;
+    for (const x of bugs) {
+      x.flying = false;
+      x.prep = 0;
+    }
+    const lb = pick(ladybugs);
+    lb.prep = FLY_PREP_TIME;
+    lb.prepFrom = lb.speed;
+    lb.prepTo = spiderSpeedNow() * 6;
+    flyingLadybug = lb;
+  }
+
+  function startFlight(b) {
+    b.speed = b.prepTo != null ? b.prepTo : spiderSpeedNow() * 6;
+    b.flying = true;
+    b.prep = 0;
+    b.trail = [];
+  }
+
+  /* ---------- жуки ---------- */
+
+  function spawnBug(forcedKind) {
+    let x = 0;
+    let y = 0;
+    for (let i = 0; i < 24; i++) {
+      x = rnd(40, Math.max(41, W - 40));
+      y = rnd(40, Math.max(41, H - 40));
+      if (!pointer.active || Math.hypot(x - paw.x, y - paw.y) > 170) break;
+    }
+
+    const small = Math.min(W, H) < 480;
+    const kind = forcedKind || pick(KINDS);
+    const kindSpeed = kind === 'spider' ? 1.35 : kind === 'ladybug' ? 0.85 : 1;
+    const kindSize = kind === 'spider' ? 0.9 : kind === 'ladybug' ? 1.02 : 1;
+    const angle = rnd(0, TAU);
+
+    return {
+      x,
+      y,
+      kind,
+      angle,
+      px: x,
+      py: y,
+      pangle: angle,
+      pscale: 0,
+      speed: rnd(26, 44) * (small ? 0.85 : 1) * kindSpeed,
+      turn: rnd(-0.35, 0.35) * (kind === 'spider' ? 1.6 : 1),
+      seed: rnd(0, 1000),
+      legPhase: rnd(0, TAU),
+      size: rnd(8, 13) * (small ? 0.92 : 1) * bugScale * kindSize,
+      palette: kind === 'ladybug' ? LADY_PAL : kind === 'spider' ? SPIDER_PAL : pick(PALETTES),
+      flying: false,
+      prep: 0,
+      webCling: false,
+      trail: [],
+      panic: 0,
+      alive: true,
+      scale: 0,
+      respawnAt: 0
+    };
+  }
+
+  function angDiff(a, b) {
+    let d = (b - a) % TAU;
+    if (d > Math.PI) d -= TAU;
+    if (d < -Math.PI) d += TAU;
+    return d;
+  }
+
+  function updateBug(b, dt) {
+    b.scale += (1 - b.scale) * Math.min(1, dt * 9);
+    b.panic = Math.max(0, b.panic - dt * 1.6);
+
+    let speed = b.speed;
+
+    if (pointer.active) {
+      const dx = b.x - paw.x;
+      const dy = b.y - paw.y;
+      const d = Math.hypot(dx, dy) || 0.001;
+      const R = 120;
+      if (d < R) {
+        const want = Math.atan2(dy, dx);
+        b.angle += angDiff(b.angle, want) * Math.min(1, dt * 6);
+        speed = b.speed * (1 + 2.25 * (1 - d / R));
+        b.panic = Math.min(1, b.panic + dt * 5);
+      }
+    }
+
+    // другой паук, случайно попавший в активную паутину, прилипает к ней
+    if (b.kind === 'spider' && web.spider && !web.fading && web.fade > 0) {
+      if (Math.hypot(b.x - web.cx, b.y - web.cy) <= web.size * 0.9) {
+        b.webCling = true;
+      }
+    }
+
+    // пауки в паутине (плетун и прилипшие) держатся внутри неё
+    if (b.kind === 'spider' && (b === web.spider || b.webCling)) {
+      const hx = web.cx - b.x;
+      const hy = web.cy - b.y;
+      const hd = Math.hypot(hx, hy) || 0.001;
+      const keep = web.size * 0.6;
+      if (hd > keep) {
+        b.angle += angDiff(b.angle, Math.atan2(hy, hx)) * Math.min(1, dt * (1 + (hd - keep) / 140));
+      }
+    }
+
+    // лёгкое блуждание
+    b.angle += Math.sin(simT * 1.6 + b.seed) * 0.9 * dt + b.turn * dt;
+
+    // отталкивание от краёв; быстрые жуки начинают разворачиваться заранее
+    const m = Math.max(34, b.speed * 0.4);
+    let fx = 0;
+    let fy = 0;
+    if (b.x < m) fx += 1;
+    if (b.x > W - m) fx -= 1;
+    if (b.y < m) fy += 1;
+    if (b.y > H - m) fy -= 1;
+    if (fx || fy) {
+      b.angle += angDiff(b.angle, Math.atan2(fy, fx)) * Math.min(1, dt * 8);
+    }
+
+    b.x = clamp(b.x + Math.cos(b.angle) * speed * dt, 12, Math.max(13, W - 12));
+    b.y = clamp(b.y + Math.sin(b.angle) * speed * dt, 12, Math.max(13, H - 12));
+
+    if (b.kind === 'spider' && (b === web.spider || b.webCling) && web.fade > 0) {
+      confineWebSpider(b);
+    }
+  }
+
+  function drawBeetle(b, s, lightX, lightY) {
+    const pal = b.palette;
+    const t = simT;
+    const swingAmt = 0.45 + b.panic * 0.4;
+
+    // лапки
+    ctx.strokeStyle = 'rgba(28, 20, 24, 0.95)';
+    ctx.lineWidth = Math.max(0.9, s * 0.13);
+    ctx.lineCap = 'round';
+    for (let side = -1; side <= 1; side += 2) {
+      for (let i = 0; i < 3; i++) {
+        const bx = (i - 1) * s * 0.55;
+        const swing = Math.sin(t * 13 + b.legPhase + i * 2 + (side > 0 ? Math.PI : 0)) * swingAmt;
+        const tipX = bx + swing * s * 0.85 + (i - 1) * s * 0.28;
+        const tipY = side * (s * 1.12);
+        ctx.beginPath();
+        ctx.moveTo(bx, side * s * 0.35);
+        ctx.quadraticCurveTo(bx + swing * s * 0.5, side * s * 0.82, tipX, tipY);
+        ctx.stroke();
+      }
+    }
+
+    // усики
+    ctx.strokeStyle = 'rgba(28, 20, 24, 0.9)';
+    ctx.lineWidth = Math.max(0.8, s * 0.09);
+    ctx.beginPath();
+    ctx.moveTo(s * 0.92, -s * 0.14);
+    ctx.quadraticCurveTo(s * 1.45, -s * 0.42, s * 1.72, -s * 0.62);
+    ctx.moveTo(s * 0.92, s * 0.14);
+    ctx.quadraticCurveTo(s * 1.45, s * 0.42, s * 1.72, s * 0.62);
+    ctx.stroke();
+
+    // тельце: блик со стороны света, затенение — с противоположной
+    const g = ctx.createRadialGradient(lightX * s * 0.35, lightY * s * 0.35, s * 0.12, 0, 0, s * 1.25);
+    g.addColorStop(0, pal.light);
+    g.addColorStop(0.55, pal.body);
+    g.addColorStop(1, pal.dark);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, s * 1.0, s * 0.64, 0, 0, TAU);
+    ctx.fill();
+
+    // блик
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
+    ctx.beginPath();
+    ctx.ellipse(lightX * s * 0.38, lightY * s * 0.3, s * 0.42, s * 0.17, Math.atan2(lightY, lightX) + Math.PI / 2, 0, TAU);
+    ctx.fill();
+
+    // головка
+    ctx.fillStyle = pal.dark;
+    ctx.beginPath();
+    ctx.arc(s * 0.94, 0, s * 0.34, 0, TAU);
+    ctx.fill();
+
+    // шов надкрылий
+    ctx.strokeStyle = 'rgba(20, 12, 16, 0.5)';
+    ctx.lineWidth = Math.max(0.7, s * 0.08);
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.92, 0);
+    ctx.lineTo(s * 0.72, 0);
+    ctx.stroke();
+
+    // контур
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.lineWidth = Math.max(0.6, s * 0.06);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, s * 1.0, s * 0.64, 0, 0, TAU);
+    ctx.stroke();
+  }
+
+  function drawLadybug(b, s, lightX, lightY) {
+    if (b.flying) {
+      drawFlyingLadybug(b, s, lightX, lightY, 1);
+      return;
+    }
+    if (b.prep > 0) {
+      drawFlyingLadybug(b, s, lightX, lightY, 1 - b.prep / FLY_PREP_TIME);
+      return;
+    }
+    const pal = b.palette;
+    const swingAmt = 0.4 + b.panic * 0.35;
+
+    // лапки (короче, чем у жука)
+    ctx.strokeStyle = 'rgba(24, 16, 18, 0.95)';
+    ctx.lineWidth = Math.max(0.9, s * 0.125);
+    ctx.lineCap = 'round';
+    for (let side = -1; side <= 1; side += 2) {
+      for (let i = 0; i < 3; i++) {
+        const bx = (i - 1) * s * 0.45;
+        const swing = Math.sin(simT * 14 + b.legPhase + i * 2 + (side > 0 ? Math.PI : 0)) * swingAmt;
+        const tipX = bx + swing * s * 0.7 + (i - 1) * s * 0.2;
+        const tipY = side * s * 0.98;
+        ctx.beginPath();
+        ctx.moveTo(bx, side * s * 0.55);
+        ctx.quadraticCurveTo(bx + swing * s * 0.45, side * s * 0.8, tipX, tipY);
+        ctx.stroke();
+      }
+    }
+
+    // короткие усики
+    ctx.strokeStyle = 'rgba(24, 16, 18, 0.9)';
+    ctx.lineWidth = Math.max(0.8, s * 0.08);
+    ctx.beginPath();
+    ctx.moveTo(s * 0.95, -s * 0.12);
+    ctx.quadraticCurveTo(s * 1.15, -s * 0.22, s * 1.28, -s * 0.36);
+    ctx.moveTo(s * 0.95, s * 0.12);
+    ctx.quadraticCurveTo(s * 1.15, s * 0.22, s * 1.28, s * 0.36);
+    ctx.stroke();
+
+    // округлое тельце
+    const g = ctx.createRadialGradient(lightX * s * 0.35, lightY * s * 0.3, s * 0.12, 0, 0, s * 1.15);
+    g.addColorStop(0, pal.light);
+    g.addColorStop(0.55, pal.body);
+    g.addColorStop(1, pal.dark);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, s * 0.97, s * 0.86, 0, 0, TAU);
+    ctx.fill();
+
+    // блик
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+    ctx.beginPath();
+    ctx.ellipse(lightX * s * 0.38, lightY * s * 0.26, s * 0.36, s * 0.14, Math.atan2(lightY, lightX) + Math.PI / 2, 0, TAU);
+    ctx.fill();
+
+    // точки на надкрыльях
+    ctx.fillStyle = 'rgba(20, 12, 14, 0.92)';
+    const spots = [
+      [-0.52, -0.38], [-0.52, 0.38],
+      [-0.02, -0.56], [-0.02, 0.56],
+      [0.36, -0.32], [0.36, 0.32]
+    ];
+    for (const [px, py] of spots) {
+      ctx.beginPath();
+      ctx.arc(px * s, py * s, s * 0.16, 0, TAU);
+      ctx.fill();
+    }
+
+    // шов
+    ctx.strokeStyle = 'rgba(20, 12, 16, 0.45)';
+    ctx.lineWidth = Math.max(0.7, s * 0.07);
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.92, 0);
+    ctx.lineTo(s * 0.55, 0);
+    ctx.stroke();
+
+    // головка с глазками
+    ctx.fillStyle = '#1b1216';
+    ctx.beginPath();
+    ctx.arc(s * 0.82, 0, s * 0.37, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(245, 236, 220, 0.9)';
+    ctx.beginPath();
+    ctx.arc(s * 0.92, -s * 0.17, s * 0.07, 0, TAU);
+    ctx.arc(s * 0.92, s * 0.17, s * 0.07, 0, TAU);
+    ctx.fill();
+
+    // контур
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.lineWidth = Math.max(0.6, s * 0.06);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, s * 0.97, s * 0.86, 0, 0, TAU);
+    ctx.stroke();
+  }
+
+  function drawFlyingLadybug(b, s, lightX, lightY, open) {
+    const pal = b.palette;
+    const p = clamp(open, 0, 1);
+    const e = p * p * (3 - 2 * p); // плавное раскрытие
+    const flap = Math.sin(simT * 38 + b.legPhase) * (0.3 + 0.7 * e);
+
+    // полупрозрачные крылья: постепенно выпускаются из-под надкрылий
+    const wingGrow = Math.min(1, Math.max(0, (p - 0.12) / 0.6));
+    const wingFill = theme === 'light' ? 'rgba(180, 204, 222, 0.6)' : 'rgba(206, 227, 244, 0.36)';
+    const wingEdge = theme === 'light' ? 'rgba(82, 103, 121, 0.55)' : 'rgba(255, 255, 255, 0.5)';
+    const wingVein = theme === 'light' ? 'rgba(82, 103, 121, 0.4)' : 'rgba(255, 255, 255, 0.32)';
+
+    if (wingGrow > 0.01) {
+      for (let side = -1; side <= 1; side += 2) {
+        const wingLen = s * (0.78 + 0.12 * flap) * wingGrow;
+        ctx.save();
+        ctx.translate(-s * 0.08, side * s * 0.92);
+        ctx.rotate(side * (0.2 + 0.09 * flap));
+        ctx.fillStyle = wingFill;
+        ctx.strokeStyle = wingEdge;
+        ctx.lineWidth = Math.max(0.7, s * 0.05);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, s * 0.44 * wingGrow, wingLen, 0, 0, TAU);
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = wingVein;
+        ctx.lineWidth = Math.max(0.6, s * 0.035);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, side * wingLen * 0.88);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // лапки: по мере раскрытия поджимаются и растворяются
+    if (e < 0.995) {
+      const fold = 1 - e;
+      const legSwing = (0.4 + b.panic * 0.35) * fold;
+      ctx.strokeStyle = 'rgba(24, 16, 18, ' + 0.95 * fold + ')';
+      ctx.lineWidth = Math.max(0.9, s * 0.125);
+      ctx.lineCap = 'round';
+      for (let side = -1; side <= 1; side += 2) {
+        for (let i = 0; i < 3; i++) {
+          const bx = (i - 1) * s * 0.45;
+          const swing = Math.sin(simT * 14 + b.legPhase + i * 2 + (side > 0 ? Math.PI : 0)) * legSwing;
+          const tipX = bx + swing * s * 0.7 + (i - 1) * s * 0.2;
+          const tipY = side * s * (0.58 + 0.40 * fold);
+          ctx.beginPath();
+          ctx.moveTo(bx, side * s * 0.55);
+          ctx.quadraticCurveTo(bx + swing * s * 0.45, side * s * (0.6 + 0.2 * fold), tipX, tipY);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // короткие усики
+    ctx.strokeStyle = 'rgba(24, 16, 18, 0.9)';
+    ctx.lineWidth = Math.max(0.8, s * 0.08);
+    ctx.beginPath();
+    ctx.moveTo(s * 0.95, -s * 0.12);
+    ctx.quadraticCurveTo(s * 1.15, -s * 0.22, s * 1.28, -s * 0.36);
+    ctx.moveTo(s * 0.95, s * 0.12);
+    ctx.quadraticCurveTo(s * 1.15, s * 0.22, s * 1.28, s * 0.36);
+    ctx.stroke();
+
+    // тёмное брюшко под раскрытыми надкрыльями
+    const bg = ctx.createRadialGradient(
+      -s * 0.08 + lightX * s * 0.3, lightY * s * 0.25, s * 0.08,
+      -s * 0.08, 0, s * 0.95
+    );
+    bg.addColorStop(0, '#4a3830');
+    bg.addColorStop(0.6, '#2c1f1b');
+    bg.addColorStop(1, '#150e0c');
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    ctx.ellipse(-s * 0.08, 0, s * 0.78, s * 0.48, 0, 0, TAU);
+    ctx.fill();
+
+    // надкрылья плавно раскрываются от сомкнутого панциря
+    for (let side = -1; side <= 1; side += 2) {
+      ctx.save();
+      ctx.translate(-s * 0.08 * e, side * s * (0.43 + 0.25 * e));
+      ctx.rotate(side * 1.05 * e);
+      const g = ctx.createRadialGradient(lightX * s * 0.22, lightY * s * 0.18, s * 0.06, 0, 0, s * 0.75);
+      g.addColorStop(0, pal.light);
+      g.addColorStop(0.55, pal.body);
+      g.addColorStop(1, pal.dark);
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, s * (0.97 - 0.29 * e), s * (0.43 - 0.13 * e), 0, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
+      ctx.lineWidth = Math.max(0.6, s * 0.05);
+      ctx.stroke();
+
+      // пятна на половинках надкрылий
+      ctx.fillStyle = 'rgba(20, 12, 14, 0.92)';
+      const spots = [
+        [-0.52, side * -0.05],
+        [-0.02, side * 0.13],
+        [0.36, side * -0.11]
+      ];
+      for (const [px, py] of spots) {
+        ctx.beginPath();
+        ctx.arc(px * s, py * s, s * 0.16, 0, TAU);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // блик и шов сомкнутого панциря исчезают по мере раскрытия
+    if (e < 0.995) {
+      ctx.fillStyle = 'rgba(255, 255, 255, ' + 0.2 * (1 - e) + ')';
+      ctx.beginPath();
+      ctx.ellipse(lightX * s * 0.38, lightY * s * 0.26, s * 0.36, s * 0.14, Math.atan2(lightY, lightX) + Math.PI / 2, 0, TAU);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(20, 12, 16, ' + 0.45 * (1 - e) + ')';
+      ctx.lineWidth = Math.max(0.7, s * 0.07);
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.92, 0);
+      ctx.lineTo(s * 0.55, 0);
+      ctx.stroke();
+    }
+
+    // головка с глазками
+    ctx.fillStyle = '#1b1216';
+    ctx.beginPath();
+    ctx.arc(s * 0.82, 0, s * 0.37, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(245, 236, 220, 0.9)';
+    ctx.beginPath();
+    ctx.arc(s * 0.92, -s * 0.17, s * 0.07, 0, TAU);
+    ctx.arc(s * 0.92, s * 0.17, s * 0.07, 0, TAU);
+    ctx.fill();
+  }
+
+  function drawSpider(b, s, lightX, lightY) {
+    const pal = b.palette;
+    const swingAmt = 0.28 + b.panic * 0.25;
+
+    // восемь ног
+    ctx.strokeStyle = 'rgba(48, 34, 22, 0.95)';
+    ctx.lineWidth = Math.max(0.8, s * 0.105);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (let side = -1; side <= 1; side += 2) {
+      for (let i = 0; i < 4; i++) {
+        const bx = (0.5 - i * 0.17) * s;
+        const swing = Math.sin(simT * 15 + b.legPhase + i * 1.7 + (side > 0 ? Math.PI : 0)) * swingAmt;
+        const ang = side * (0.52 + i * 0.5) + swing * side * 0.4;
+        const kx = bx + Math.cos(ang) * s * 0.85;
+        const ky = side * s * 0.2 + Math.sin(ang) * s * 0.85;
+        const ang2 = ang + side * (0.4 + swing * 0.25);
+        const tx = kx + Math.cos(ang2) * s * 0.85;
+        const ty = ky + Math.sin(ang2) * s * 0.85;
+        ctx.beginPath();
+        ctx.moveTo(bx, side * s * 0.16);
+        ctx.lineTo(kx, ky);
+        ctx.lineTo(tx, ty);
+        ctx.stroke();
+      }
+    }
+
+    // брюшко
+    const g = ctx.createRadialGradient(-s * 0.42 + lightX * s * 0.35, lightY * s * 0.3, s * 0.1, -s * 0.42, 0, s * 1.15);
+    g.addColorStop(0, pal.light);
+    g.addColorStop(0.55, pal.body);
+    g.addColorStop(1, pal.dark);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(-s * 0.42, 0, s * 0.72, s * 0.62, 0, 0, TAU);
+    ctx.fill();
+
+    // мягкий блик на брюшке
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.beginPath();
+    ctx.ellipse(-s * 0.42 + lightX * s * 0.3, lightY * s * 0.28, s * 0.3, s * 0.12, Math.atan2(lightY, lightX) + Math.PI / 2, 0, TAU);
+    ctx.fill();
+
+    // головогрудь
+    const g2 = ctx.createRadialGradient(s * 0.38 + lightX * s * 0.18, lightY * s * 0.16, s * 0.05, s * 0.38, 0, s * 0.6);
+    g2.addColorStop(0, pal.light);
+    g2.addColorStop(0.55, pal.body);
+    g2.addColorStop(1, pal.dark);
+    ctx.fillStyle = g2;
+    ctx.beginPath();
+    ctx.ellipse(s * 0.38, 0, s * 0.36, s * 0.3, 0, 0, TAU);
+    ctx.fill();
+
+    // глазки
+    ctx.fillStyle = 'rgba(240, 230, 210, 0.9)';
+    ctx.beginPath();
+    ctx.arc(s * 0.62, -s * 0.13, s * 0.065, 0, TAU);
+    ctx.arc(s * 0.62, s * 0.13, s * 0.065, 0, TAU);
+    ctx.fill();
+
+    // контуры
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.lineWidth = Math.max(0.6, s * 0.06);
+    ctx.beginPath();
+    ctx.ellipse(-s * 0.42, 0, s * 0.72, s * 0.62, 0, 0, TAU);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(s * 0.38, 0, s * 0.36, s * 0.3, 0, 0, TAU);
+    ctx.stroke();
+  }
+
+  function drawBug(b, ghost) {
+    const s = b.size * b.scale;
+    if (s < 0.4) return;
+
+    // источник света обходит экран по кругу (полный оборот — 30 минут)
+    const lxw = light.x;
+    const lyw = light.y;
+    let toLightX = lxw - b.x;
+    let toLightY = lyw - b.y;
+    const lightDist = Math.hypot(toLightX, toLightY) || 1;
+    toLightX /= lightDist;
+    toLightY /= lightDist;
+
+    const cosA = Math.cos(b.angle);
+    const sinA = Math.sin(b.angle);
+    // направление на свет в системе координат жука
+    const lightX = toLightX * cosA + toLightY * sinA;
+    const lightY = -toLightX * sinA + toLightY * cosA;
+
+    // тень уходит в противоположную от света сторону;
+    // чем дальше жук от источника света, тем она длиннее
+    const diag = Math.hypot(W, H) || 1;
+    const shadowK = s * (0.45 + 0.5 * Math.min(1, lightDist / (diag * 0.85)));
+    const shadowTint = theme === 'light' ? 'rgba(70, 45, 25, ' : 'rgba(0, 0, 0, ';
+    const shRx = b.kind === 'ladybug' ? 0.95 : b.kind === 'spider' ? 1.0 : 1.05;
+    const shRy = b.kind === 'ladybug' ? 0.86 : b.kind === 'spider' ? 0.62 : 0.68;
+    const shCx = b.kind === 'spider' ? -s * 0.12 : 0;
+
+    ctx.save();
+    ctx.translate(b.x - toLightX * shadowK, b.y - toLightY * shadowK);
+    ctx.rotate(b.angle);
+    if (!ghost) {
+      for (let k = 0; k < 3; k++) {
+        ctx.fillStyle = shadowTint + (0.2 - k * 0.05) + ')';
+        ctx.beginPath();
+        ctx.ellipse(shCx, 0, s * (shRx + k * 0.14), s * (shRy + k * 0.11), 0, 0, TAU);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.rotate(b.angle);
+
+    if (b.kind === 'ladybug') drawLadybug(b, s, lightX, lightY);
+    else if (b.kind === 'spider') drawSpider(b, s, lightX, lightY);
+    else drawBeetle(b, s, lightX, lightY);
+
+    ctx.restore();
+  }
+
+  /* ---------- лапа ---------- */
+
+  function drawPaw() {
+    if (!pointer.active) return;
+
+    const p = paw.press;
+    const skin = PAW_SKIN[theme];
+
+    // тень лапы тоже уходит в сторону, противоположную свету
+    let plx = light.x - paw.x;
+    let ply = light.y - paw.y;
+    const pDist = Math.hypot(plx, ply) || 1;
+    plx /= pDist;
+    ply /= pDist;
+    const rot = -0.14 + p * 0.05;
+    const cosR = Math.cos(rot);
+    const sinR = Math.sin(rot);
+    const shLen = 13;
+    const shX = (-plx * cosR - ply * sinR) * shLen;
+    const shY = (plx * sinR - ply * cosR) * shLen;
+
+    ctx.save();
+    ctx.translate(paw.x, paw.y + p * 3);
+    ctx.rotate(rot);
+    const k = (1 - p * 0.06) * (1 + p * 0.04);
+    ctx.scale(k, k);
+    ctx.globalAlpha = 0.96;
+
+    // тень
+    ctx.fillStyle = skin.shadow;
+    ctx.beginPath();
+    ctx.ellipse(shX, shY, 30, 27, 0, 0, TAU);
+    ctx.fill();
+
+    const fur = skin.fur;
+    const edge = skin.edge;
+    const pad = skin.pad;
+
+    // пальчики
+    const toes = [
+      [-23, -13, -0.5],
+      [-8, -21, -0.15],
+      [8, -21, 0.15],
+      [23, -13, 0.5]
+    ];
+    ctx.fillStyle = fur;
+    ctx.strokeStyle = edge;
+    ctx.lineWidth = 1.5;
+    for (const [tx, ty, rot] of toes) {
+      ctx.beginPath();
+      ctx.ellipse(tx, ty, 9.5, 11.5, rot, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // ладонь
+    ctx.beginPath();
+    ctx.ellipse(0, 7, 27, 24.5, 0, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+
+    // подушечки
+    ctx.fillStyle = pad;
+    ctx.beginPath();
+    ctx.ellipse(0, 13, 14.5, 12, 0, 0, TAU);
+    ctx.fill();
+    for (const [tx, ty, rot] of toes) {
+      ctx.beginPath();
+      ctx.ellipse(tx * 0.92, ty * 0.9 + 2, 4.6, 5.6, rot, 0, TAU);
+      ctx.fill();
+    }
+
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+
+  /* ---------- эффекты ---------- */
+
+  function burst(b) {
+    const spark = theme === 'light' ? '#7a5b41' : '#f6e3c8';
+    const fleck = theme === 'light' ? b.palette.dark : b.palette.light;
+    for (let i = 0; i < 16; i++) {
+      const a = rnd(0, TAU);
+      const sp = rnd(50, 250);
+      particles.push({
+        x: b.x,
+        y: b.y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp - 45,
+        size: rnd(1.6, 4),
+        color: Math.random() < 0.45 ? fleck : spark,
+        age: 0,
+        ttl: rnd(0.45, 0.85)
+      });
+    }
+  }
+
+  function updateEffects(dt) {
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      pt.age += dt;
+      if (pt.age >= pt.ttl) {
+        particles.splice(i, 1);
+        continue;
+      }
+      pt.vy += 620 * dt;
+      pt.vx *= 0.99;
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+    }
+
+    for (let i = rings.length - 1; i >= 0; i--) {
+      rings[i].age += dt;
+      if (rings[i].age >= rings[i].ttl) rings.splice(i, 1);
+    }
+  }
+
+  /* ---------- ловля ---------- */
+
+  function catchBug(b) {
+    b.alive = false;
+    b.respawnAt = simT + rnd(0.55, 1.05);
+
+    if (web.spider === b) {
+      web.spider = null;
+      web.fading = true;
+    }
+    if (flyingLadybug === b) {
+      b.flying = false;
+      b.prep = 0;
+      flyingLadybug = null;
+    }
+
+    burst(b);
+    rings.push({ x: b.x, y: b.y, age: 0, ttl: 0.45, r0: 8, r1: 62 });
+    playSquish();
+  }
+
+  function tryCatch() {
+    if (!pointer.active) return;
+
+    let best = null;
+    let bestD = Infinity;
+    for (const b of bugs) {
+      if (!b.alive) continue;
+      const d = Math.hypot(b.x - pointer.x, b.y - pointer.y);
+      if (d < 30 + b.size * 1.3 && d < bestD) {
+        best = b;
+        bestD = d;
+      }
+    }
+    if (best) catchBug(best);
+  }
+
+  /* ---------- звук ---------- */
+
+  function initAudio() {
+    if (audioCtx) {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return;
+    }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      audioCtx = new AC();
+    } catch (e) {
+      audioCtx = null;
+    }
+  }
+
+  function playSquish() {
+    if (!soundOn || !audioCtx) return;
+    try {
+      const t = audioCtx.currentTime;
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(520, t);
+      o.frequency.exponentialRampToValueAtTime(135, t + 0.1);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.16, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+      o.connect(g).connect(audioCtx.destination);
+      o.start(t);
+      o.stop(t + 0.18);
+    } catch (e) {
+      /* без звука — не страшно */
+    }
+  }
+
+  /* ---------- ввод ---------- */
+
+  function setPointer(e) {
+    pointer.x = e.clientX;
+    pointer.y = e.clientY;
+    pointer.active = true;
+  }
+
+  window.addEventListener('pointermove', (e) => {
+    setPointer(e);
+    if (pointer.down) tryCatch();
+  }, { passive: true });
+
+  window.addEventListener('pointerdown', (e) => {
+    if (e.target instanceof Element && e.target.closest('.hud, .site-link')) return;
+    if (e.button !== undefined && e.button > 0) return;
+
+    setPointer(e);
+    pointer.down = true;
+    paw.x = pointer.x;
+    paw.y = pointer.y;
+    paw.px = pointer.x;
+    paw.py = pointer.y;
+
+    rings.push({ x: pointer.x, y: pointer.y, age: 0, ttl: 0.4, r0: 20, r1: 74 });
+    initAudio();
+    tryCatch();
+    e.preventDefault();
+  });
+
+  const release = () => {
+    pointer.down = false;
+  };
+  window.addEventListener('pointerup', release);
+  window.addEventListener('pointercancel', release);
+  window.addEventListener('blur', release);
+
+  window.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  soundBtn.addEventListener('click', () => {
+    soundOn = !soundOn;
+    soundBtn.textContent = soundOn ? '🔊' : '🔇';
+    soundBtn.setAttribute('aria-label', soundOn ? 'Выключить звук' : 'Включить звук');
+    savePref('catSound', soundOn ? 'on' : 'off');
+    if (soundOn) initAudio();
+  });
+
+  for (const btn of sizeBtns) {
+    btn.addEventListener('click', () => setBugSize(btn.dataset.size, true));
+  }
+
+  // автобус-подсказка показывается только при наведении мыши на ссылку programbus.ru
+  siteLink.addEventListener('pointerenter', (e) => {
+    if (e.pointerType === 'mouse') hintEl.classList.add('show');
+  });
+  siteLink.addEventListener('pointerleave', (e) => {
+    if (e.pointerType === 'mouse') hintEl.classList.remove('show');
+  });
+  siteLink.addEventListener('focus', () => hintEl.classList.add('show'));
+  siteLink.addEventListener('blur', () => hintEl.classList.remove('show'));
+
+  // ссылка на основной сайт: мышь открывает обычным кликом, касания — только долгим удержанием,
+  // чтобы случайные касания лапой не открывали сайт
+  let linkTouch = null;
+  siteLink.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse') {
+      linkTouch = null;
+      return;
+    }
+    linkTouch = { t: performance.now(), x: e.clientX, y: e.clientY, ok: false };
+  });
+  window.addEventListener('pointerup', (e) => {
+    if (!linkTouch || e.pointerType === 'mouse') return;
+    const dt = performance.now() - linkTouch.t;
+    const moved = Math.hypot(e.clientX - linkTouch.x, e.clientY - linkTouch.y);
+    linkTouch.ok = dt >= 900 && moved < 16;
+  });
+  window.addEventListener('pointercancel', () => {
+    if (linkTouch) linkTouch.ok = false;
+  });
+  siteLink.addEventListener('click', (e) => {
+    if (e.detail === 0) {
+      linkTouch = null;
+      return;
+    }
+    if (!linkTouch) return; // мышь
+    if (!linkTouch.ok) e.preventDefault();
+    linkTouch = null;
+  });
+
+  themeBtn.addEventListener('click', () => {
+    applyTheme(theme === 'dark' ? 'light' : 'dark', true);
+  });
+
+  window.addEventListener('resize', resize);
+
+  /* ---------- цикл ---------- */
+
+  function update(dt) {
+    simT += dt;
+    updateLight();
+
+    if (pointer.active) {
+      const k = 1 - Math.exp(-22 * dt);
+      paw.x += (pointer.x - paw.x) * k;
+      paw.y += (pointer.y - paw.y) * k;
+    }
+    paw.press += ((pointer.down ? 1 : 0) - paw.press) * Math.min(1, dt * 16);
+
+    for (let i = bugs.length - 1; i >= 0; i--) {
+      const b = bugs[i];
+      if (b.alive) {
+        updateBug(b, dt);
+      } else if (simT >= b.respawnAt) {
+        const noSpider = !bugs.some((x) => x.alive && x.kind === 'spider');
+        const noLadybug = !bugs.some((x) => x.alive && x.kind === 'ladybug');
+        const forced = noSpider ? 'spider' : noLadybug ? 'ladybug' : undefined;
+        bugs[i] = spawnBug(forced);
+      }
+    }
+
+    // паутина растёт, пока её паук жив; без паука тает, затем её плетёт другой
+    if (web.fading) {
+      web.fade = Math.max(0, web.fade - dt / WEB_FADE_TIME);
+      if (web.fade === 0) {
+        web.fading = false;
+        web.progress = 0;
+        for (const x of bugs) x.webCling = false;
+      }
+    } else if (web.spider) {
+      if (web.spider.alive) {
+        const inWeb = clamp(webSpidersInWeb(), 1, 3);
+        web.progress = Math.min(1, web.progress + dt / WEB_BUILD_TIMES[inWeb - 1]);
+      } else {
+        web.spider = null;
+        web.fading = true;
+      }
+    }
+    if (!web.spider && !web.fading && web.fade === 0) {
+      assignWebSpider();
+    }
+
+    if (flyingLadybug && !flyingLadybug.alive) flyingLadybug = null;
+    if (!flyingLadybug) assignFlyer();
+    if (flyingLadybug && !flyingLadybug.flying) {
+      flyingLadybug.prep = Math.max(0, flyingLadybug.prep - dt);
+      const p = 1 - flyingLadybug.prep / FLY_PREP_TIME;
+      const e = p * p * (3 - 2 * p);
+      flyingLadybug.speed = flyingLadybug.prepFrom + (flyingLadybug.prepTo - flyingLadybug.prepFrom) * e;
+      if (flyingLadybug.prep === 0) startFlight(flyingLadybug);
+    }
+
+    updateEffects(dt);
+  }
+
+  function drawWeb() {
+    if (web.fade <= 0 || web.progress <= 0 || web.size <= 0) return;
+
+    const p = web.progress;
+    const R = web.size;
+    const fade = web.fade;
+    const spokes = 8;
+    const rings = 6;
+    const spokeLen = R * Math.min(1, p / 0.3);
+    const step = TAU / spokes;
+
+    // палитра нитей: тёмный контур, светлая сердцевина, блик и тень
+    const core = theme === 'light' ? '86, 64, 46' : '238, 228, 212';
+    const edge = theme === 'light' ? '46, 31, 18' : '88, 82, 74';
+    const highlight = theme === 'light' ? '255, 248, 235' : '255, 252, 245';
+    const shadowTint = theme === 'light' ? '70, 45, 25' : '0, 0, 0';
+
+    const threadW = Math.max(1.3, R * 0.011);
+
+    // направление на свет от центра паутины
+    let lx = light.x - web.cx;
+    let ly = light.y - web.cy;
+    const ld = Math.hypot(lx, ly) || 1;
+    lx /= ld;
+    ly /= ld;
+
+    const drawSpokes = () => {
+      ctx.beginPath();
+      for (let i = 0; i < spokes; i++) {
+        const a = web.rot + i * step;
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(a) * spokeLen, Math.sin(a) * spokeLen);
+      }
+      ctx.stroke();
+    };
+
+    const drawRings = () => {
+      ctx.beginPath();
+      for (let k = 0; k < rings; k++) {
+        const startP = 0.3 + k * 0.11;
+        const q = Math.min(1, Math.max(0, (p - startP) / 0.12));
+        if (q <= 0) continue;
+        const radius = R * (0.22 + k * 0.14);
+        for (let i = 0; i < spokes; i++) {
+          const f = Math.min(1, Math.max(0, q * spokes - i));
+          if (f <= 0) continue;
+          const a0 = web.rot + i * step;
+          ctx.moveTo(Math.cos(a0) * radius, Math.sin(a0) * radius);
+          ctx.arc(0, 0, radius, a0, a0 + step * f);
+        }
+      }
+      ctx.stroke();
+    };
+
+    const drawAll = () => {
+      drawSpokes();
+      drawRings();
+    };
+
+    ctx.save();
+    ctx.translate(web.cx, web.cy);
+    ctx.lineCap = 'round';
+
+    // тень паутины: мягкое пятно и более плотное ядро, смещены от света
+    const shOff = Math.max(3, R * 0.04);
+    ctx.save();
+    ctx.translate(-lx * shOff, -ly * shOff);
+    ctx.strokeStyle = 'rgba(' + shadowTint + ',' + 0.16 * fade + ')';
+    ctx.lineWidth = threadW * 2.6;
+    drawAll();
+    ctx.strokeStyle = 'rgba(' + shadowTint + ',' + 0.26 * fade + ')';
+    ctx.lineWidth = threadW * 1.25;
+    drawAll();
+    ctx.restore();
+
+    // объём нити: тёмный контур
+    ctx.strokeStyle = 'rgba(' + edge + ',' + 0.55 * fade + ')';
+    ctx.lineWidth = threadW + 1.2;
+    drawAll();
+
+    // основная нить
+    ctx.strokeStyle = 'rgba(' + core + ',' + 0.42 * fade + ')';
+    ctx.lineWidth = threadW;
+    drawAll();
+
+    // блик со стороны света, чуть смещён к источнику
+    const hlShift = threadW * 0.22;
+    ctx.save();
+    ctx.translate(lx * hlShift, ly * hlShift);
+    ctx.strokeStyle = 'rgba(' + highlight + ',' + 0.55 * fade + ')';
+    ctx.lineWidth = Math.max(0.5, threadW * 0.34);
+    drawAll();
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  function render(alpha) {
+    ctx.clearRect(0, 0, W, H);
+    drawWeb();
+
+    // жуки рисуются в интерполированном положении между шагами симуляции
+    for (const b of bugs) {
+      if (!b.alive) continue;
+      const tx = b.x;
+      const ty = b.y;
+      const ta = b.angle;
+      const ts = b.scale;
+      b.x = b.px + (tx - b.px) * alpha;
+      b.y = b.py + (ty - b.py) * alpha;
+      b.angle = b.pangle + angDiff(b.pangle, ta) * alpha;
+      b.scale = b.pscale + (ts - b.pscale) * alpha;
+
+      // размытие движения летающей коровки: полупрозрачные копии по шлейфу
+      if (b === flyingLadybug && b.flying && b.trail && b.trail.length > 1) {
+        const n = b.trail.length;
+        for (let gi = 0; gi < n; gi++) {
+          const gp = b.trail[gi];
+          const ghost = Object.assign({}, b, { x: gp.x, y: gp.y, angle: gp.angle, scale: gp.scale });
+          ctx.globalAlpha = 0.02 + 0.13 * (gi / Math.max(1, n - 1));
+          drawBug(ghost, true);
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      drawBug(b);
+      b.x = tx;
+      b.y = ty;
+      b.angle = ta;
+      b.scale = ts;
+    }
+
+    for (const pt of particles) {
+      const k = pt.age / pt.ttl;
+      ctx.globalAlpha = Math.max(0, 1 - k);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, Math.max(0.4, pt.size * (1 - k * 0.5)), 0, TAU);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    const ringTint = theme === 'light' ? 'rgba(110, 80, 50, ' : 'rgba(246, 227, 200, ';
+    for (const ring of rings) {
+      const k = ring.age / ring.ttl;
+      ctx.strokeStyle = ringTint + (1 - k) * 0.35 + ')';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(ring.x, ring.y, ring.r0 + (ring.r1 - ring.r0) * k, 0, TAU);
+      ctx.stroke();
+    }
+
+    // лапа тоже интерполируется
+    const ppx = paw.x;
+    const ppy = paw.y;
+    const ppr = paw.press;
+    if (pointer.active) {
+      paw.x = paw.px + (ppx - paw.px) * alpha;
+      paw.y = paw.py + (ppy - paw.py) * alpha;
+      paw.press = paw.ppress + (ppr - paw.ppress) * alpha;
+    }
+    drawPaw();
+    paw.x = ppx;
+    paw.y = ppy;
+    paw.press = ppr;
+  }
+
+  const MAX_FRAME_DT = 0.5; // не более 0.5 с реального времени за кадр (защита после сна вкладки)
+  const SIM_STEP = 1 / 60; // фиксированный шаг симуляции
+
+  let last = performance.now();
+  let accumulator = 0;
+  let fpsFrames = 0;
+  let fpsElapsed = 0;
+
+  function frame(now) {
+    let rawDt = (now - last) / 1000;
+    last = now;
+    if (!isFinite(rawDt) || rawDt < 0) rawDt = 0;
+
+    fpsElapsed += rawDt;
+
+    // симуляция идёт по реальному времени фиксированными шагами: при просадках FPS
+    // за кадр выполняется несколько шагов, поэтому скорость движения не падает
+    accumulator += Math.min(rawDt, MAX_FRAME_DT);
+    while (accumulator >= SIM_STEP) {
+      for (const b of bugs) {
+        if (!b.alive) continue;
+        b.px = b.x;
+        b.py = b.y;
+        b.pangle = b.angle;
+        b.pscale = b.scale;
+      }
+      paw.px = paw.x;
+      paw.py = paw.y;
+      paw.ppress = paw.press;
+
+      // копим короткий шлейф для размытия движения летающей коровки
+      if (flyingLadybug && flyingLadybug.flying) {
+        const fly = flyingLadybug;
+        if (!fly.trail) fly.trail = [];
+        fly.trail.push({ x: fly.x, y: fly.y, angle: fly.angle, scale: fly.scale });
+        if (fly.trail.length > 6) fly.trail.shift();
+      }
+
+      update(SIM_STEP);
+      accumulator -= SIM_STEP;
+    }
+
+    // интерполяция между последними шагами делает движение плавным при любом FPS
+    render(accumulator / SIM_STEP);
+    fpsFrames += 1;
+
+    // оценка FPS: среднее по реально отрисованным кадрам за ~0.5 секунды
+    if (fpsElapsed >= 0.5) {
+      if (fpsEl) fpsEl.textContent = Math.round(fpsFrames / fpsElapsed) + ' fps';
+      fpsFrames = 0;
+      fpsElapsed = 0;
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  resize();
+
+  let savedTheme = null;
+  let savedSound = null;
+  let savedSize = null;
+  try {
+    savedTheme = localStorage.getItem('catTheme');
+    savedSound = localStorage.getItem('catSound');
+    savedSize = localStorage.getItem('catBugSize');
+  } catch (e) {
+    /* нет localStorage — настройки по умолчанию */
+  }
+
+  const startSize = savedSize in BUG_SCALES ? savedSize : defaultBugSize();
+  bugScale = BUG_SCALES[startSize];
+  bugs = Array.from({ length: bugCount() }, (_, i) => spawnBug(KINDS[i % KINDS.length]));
+
+  applyTheme(savedTheme === 'dark' ? 'dark' : 'light', false);
+  if (savedSound === 'off') {
+    soundOn = false;
+    soundBtn.textContent = '🔇';
+    soundBtn.setAttribute('aria-label', 'Включить звук');
+  }
+  setBugSize(startSize, false);
+  assignWebSpider();
+  assignFlyer();
+
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
