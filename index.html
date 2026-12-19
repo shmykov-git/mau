@@ -263,7 +263,7 @@
   'use strict';
 
   const canvas = document.getElementById('scene');
-  const ctx = canvas.getContext('2d');
+  let ctx = canvas.getContext('2d');
   const hintEl = document.getElementById('hint');
   const soundBtn = document.getElementById('sound');
   const themeBtn = document.getElementById('theme');
@@ -310,6 +310,10 @@
     corner: 0
   };
   const WEB_BUILD_TIMES = [180, 90, 60]; // секунд на полную паутину: 1, 2, 3+ паука в ней
+  const WEB_STOP_TIME = 5; // плавная остановка жука (не паука), попавшего в паутину
+  const WEB_TINT_TIME = 5; // перекраска в цвет паутины
+  const WEB_HOLD_TIME = 5; // сколько жук остаётся цветом паутины перед исчезновением
+  const WEB_RECOVER_TIME = 5; // плавное возвращение скорости, если жук вне паутины
   const WEB_FADE_TIME = 1.5; // секунд на исчезновение
   let flyingLadybug = null; // ровно одна летающая божья коровка
   const FLY_PREP_TIME = 3; // секунд на раскрытие крыльев и складывание лапок перед полётом
@@ -554,6 +558,9 @@
       flying: false,
       prep: 0,
       webCling: false,
+      trap: 0,
+      trapT: 0,
+      tint: 0,
       trail: [],
       panic: 0,
       alive: true,
@@ -572,6 +579,42 @@
   function updateBug(b, dt) {
     b.scale += (1 - b.scale) * Math.min(1, dt * 9);
     b.panic = Math.max(0, b.panic - dt * 1.6);
+
+    // не-паук в активной паутине: плавная остановка → перекраска → пауза → исчезновение
+    if (b.kind !== 'spider') {
+      if (b.trap === 0) {
+        if (web.spider && !web.fading && web.fade > 0 &&
+            Math.hypot(b.x - web.cx, b.y - web.cy) <= web.size * 0.9) {
+          b.trap = 1;
+          b.trapT = 0;
+          b.tint = 0;
+          b.trail = [];
+        }
+      }
+      if (b.trap === 1) {
+        b.trapT += dt;
+      } else if (b.trap === 2) {
+        b.trapT += dt;
+        if (b.trapT >= WEB_TINT_TIME) {
+          b.trap = 3;
+          b.trapT = 0;
+          b.tint = 1;
+        } else {
+          b.tint = Math.min(1, b.trapT / WEB_TINT_TIME);
+        }
+        return;
+      } else if (b.trap === 3) {
+        b.trapT += dt;
+        if (b.trapT >= WEB_HOLD_TIME) vanishTrapBug(b);
+        return;
+      } else if (b.trap === 4) {
+        b.trapT += dt;
+        if (b.trapT >= WEB_RECOVER_TIME) {
+          b.trap = 0;
+          b.trapT = 0;
+        }
+      }
+    }
 
     let speed = b.speed;
 
@@ -621,11 +664,32 @@
       b.angle += angDiff(b.angle, Math.atan2(fy, fx)) * Math.min(1, dt * 8);
     }
 
-    b.x = clamp(b.x + Math.cos(b.angle) * speed * dt, 12, Math.max(13, W - 12));
-    b.y = clamp(b.y + Math.sin(b.angle) * speed * dt, 12, Math.max(13, H - 12));
+    // множитель скорости для фаз паутины
+    let trapMult = 1;
+    if (b.trap === 1) {
+      const p = Math.min(1, b.trapT / WEB_STOP_TIME);
+      trapMult = 1 - p * p * (3 - 2 * p);
+    } else if (b.trap === 4) {
+      const q = Math.min(1, b.trapT / WEB_RECOVER_TIME);
+      trapMult = q * q * (3 - 2 * q);
+    }
+    const moveSpeed = speed * trapMult;
+
+    b.x = clamp(b.x + Math.cos(b.angle) * moveSpeed * dt, 12, Math.max(13, W - 12));
+    b.y = clamp(b.y + Math.sin(b.angle) * moveSpeed * dt, 12, Math.max(13, H - 12));
 
     if (b.kind === 'spider' && (b === web.spider || b.webCling) && web.fade > 0) {
       confineWebSpider(b);
+    }
+
+    // если через 5 с жук всё ещё в активной паутине — перекрашиваем, иначе плавно возвращаем скорость
+    if (b.kind !== 'spider' && b.trap === 1 && b.trapT >= WEB_STOP_TIME) {
+      const activeWeb = web.spider && !web.fading && web.fade > 0;
+      const inside = activeWeb &&
+        Math.hypot(b.x - web.cx, b.y - web.cy) <= web.size * 0.9;
+      b.trapT = 0;
+      b.tint = 0;
+      b.trap = inside ? 2 : 4;
     }
   }
 
@@ -1003,9 +1067,52 @@
     ctx.stroke();
   }
 
+  let tintCanvas = null;
+  let tintCtx = null;
+
+  // перекрашивает силуэт жука в цвет паутины (через offscreen-канвас)
+  function drawBugTinted(b, s, lightX, lightY, alpha) {
+    const mainCtx = ctx;
+    const side = Math.max(48, Math.ceil(s * 5 + 24));
+    const px = Math.ceil(side * DPR);
+    if (!tintCanvas) {
+      tintCanvas = document.createElement('canvas');
+      tintCtx = tintCanvas.getContext('2d');
+    }
+    if (tintCanvas.width !== px || tintCanvas.height !== px) {
+      tintCanvas.width = px;
+      tintCanvas.height = px;
+    }
+    const octx = tintCtx;
+    octx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    octx.clearRect(0, 0, side, side);
+    octx.save();
+    octx.translate(side / 2, side / 2);
+    octx.rotate(b.angle);
+    ctx = octx;
+    try {
+      if (b.kind === 'ladybug') drawLadybug(b, s, lightX, lightY);
+      else if (b.kind === 'spider') drawSpider(b, s, lightX, lightY);
+      else drawBeetle(b, s, lightX, lightY);
+    } finally {
+      ctx = mainCtx;
+    }
+    octx.restore();
+    octx.globalCompositeOperation = 'source-in';
+    octx.fillStyle = theme === 'light' ? 'rgb(86, 64, 46)' : 'rgb(238, 228, 212)';
+    octx.fillRect(0, 0, side, side);
+    octx.globalCompositeOperation = 'source-over';
+    mainCtx.save();
+    mainCtx.globalAlpha *= alpha;
+    mainCtx.drawImage(tintCanvas, b.x - side / 2, b.y - side / 2, side, side);
+    mainCtx.restore();
+  }
+
   function drawBug(b, ghost) {
     const s = b.size * b.scale;
     if (s < 0.4) return;
+
+    const tintK = ghost ? 0 : Math.min(1, Math.max(0, b.tint || 0));
 
     // источник света обходит экран по кругу (полный оборот — 30 минут)
     const lxw = light.x;
@@ -1034,7 +1141,8 @@
     ctx.save();
     ctx.translate(b.x - toLightX * shadowK, b.y - toLightY * shadowK);
     ctx.rotate(b.angle);
-    if (!ghost) {
+    if (!ghost && tintK < 0.999) {
+      ctx.globalAlpha *= 1 - tintK;
       for (let k = 0; k < 3; k++) {
         ctx.fillStyle = shadowTint + (0.2 - k * 0.05) + ')';
         ctx.beginPath();
@@ -1044,15 +1152,20 @@
     }
     ctx.restore();
 
-    ctx.save();
-    ctx.translate(b.x, b.y);
-    ctx.rotate(b.angle);
+    if (tintK < 0.999) {
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      ctx.rotate(b.angle);
+      ctx.globalAlpha *= 1 - tintK;
 
-    if (b.kind === 'ladybug') drawLadybug(b, s, lightX, lightY);
-    else if (b.kind === 'spider') drawSpider(b, s, lightX, lightY);
-    else drawBeetle(b, s, lightX, lightY);
+      if (b.kind === 'ladybug') drawLadybug(b, s, lightX, lightY);
+      else if (b.kind === 'spider') drawSpider(b, s, lightX, lightY);
+      else drawBeetle(b, s, lightX, lightY);
 
-    ctx.restore();
+      ctx.restore();
+    }
+
+    if (tintK > 0.001) drawBugTinted(b, s, lightX, lightY, tintK);
   }
 
   /* ---------- лапа ---------- */
@@ -1173,6 +1286,16 @@
   }
 
   /* ---------- ловля ---------- */
+
+  function vanishTrapBug(b) {
+    b.alive = false;
+    b.respawnAt = simT + rnd(0.55, 1.05);
+    if (flyingLadybug === b) {
+      b.flying = false;
+      b.prep = 0;
+      flyingLadybug = null;
+    }
+  }
 
   function catchBug(b) {
     b.alive = false;
@@ -1514,7 +1637,7 @@
       b.scale = b.pscale + (ts - b.pscale) * alpha;
 
       // размытие движения летающей коровки: полупрозрачные копии по шлейфу
-      if (b === flyingLadybug && b.flying && b.trail && b.trail.length > 1) {
+      if (b === flyingLadybug && b.flying && b.trail && b.trail.length > 1 && b.trap === 0) {
         const n = b.trail.length;
         for (let gi = 0; gi < n; gi++) {
           const gp = b.trail[gi];
@@ -1598,7 +1721,7 @@
       paw.ppress = paw.press;
 
       // копим короткий шлейф для размытия движения летающей коровки
-      if (flyingLadybug && flyingLadybug.flying) {
+      if (flyingLadybug && flyingLadybug.flying && flyingLadybug.trap === 0) {
         const fly = flyingLadybug;
         if (!fly.trail) fly.trail = [];
         fly.trail.push({ x: fly.x, y: fly.y, angle: fly.angle, scale: fly.scale });
