@@ -285,6 +285,7 @@
   let bugScale = 1;
   const BUG_SCALES = { s: 0.7, m: 1, l: 1.4, xl: 1.9 };
   const SIZE_STEPS = [8, 10.5, 13]; // три размера жуков; один размер = один пункт
+  const LEG_CADENCE = 0.5; // при 30 px/с и размере 15 px даёт прежнюю частоту шага
   let audioCtx = null;
 
   const pointer = { x: -999, y: -999, active: false, down: false };
@@ -620,9 +621,6 @@
     b.scale += (1 - b.scale) * Math.min(1, dt * 9);
     b.panic = Math.max(0, b.panic - dt * 1.6);
 
-    // лапки двигаются только пока жук не замер в паутине (перекраска и пауза)
-    if (b.trap !== 2 && b.trap !== 3) b.legT = (b.legT || 0) + dt;
-
     // не-паук в активной паутине: плавная остановка → перекраска → пауза → исчезновение
     if (b.kind !== 'spider') {
       if (b.trap === 0) {
@@ -717,6 +715,10 @@
       trapMult = q * q * (3 - 2 * q);
     }
     const moveSpeed = speed * trapMult;
+
+    // лапы перебирают в такт реальному движению: частота пропорциональна скорости
+    // и обратно пропорциональна размеру (большой жук делает более длинные шаги)
+    b.legT = (b.legT || 0) + (moveSpeed / Math.max(1, b.size)) * dt * LEG_CADENCE;
 
     b.x = clamp(b.x + Math.cos(b.angle) * moveSpeed * dt, 12, Math.max(13, W - 12));
     b.y = clamp(b.y + Math.sin(b.angle) * moveSpeed * dt, 12, Math.max(13, H - 12));
@@ -1052,7 +1054,7 @@
     for (let side = -1; side <= 1; side += 2) {
       for (let i = 0; i < 4; i++) {
         const bx = (0.5 - i * 0.17) * s;
-        const swing = Math.sin(simT * 15 + b.legPhase + i * 1.7 + (side > 0 ? Math.PI : 0)) * swingAmt;
+    const swing = Math.sin((b.legT || 0) * 15 + b.legPhase + i * 1.7 + (side > 0 ? Math.PI : 0)) * swingAmt;
         const ang = side * (0.52 + i * 0.5) + swing * side * 0.4;
         const kx = bx + Math.cos(ang) * s * 0.85;
         const ky = side * s * 0.2 + Math.sin(ang) * s * 0.85;
